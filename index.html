@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ポストアポカリプス サバイバー 派閥ジェネレータ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background: #0f0a05; font-family: 'Georgia', serif; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+  @keyframes flicker { 0%,100%{opacity:1;} 92%{opacity:0.95;} 94%{opacity:0.85;} 96%{opacity:0.95;} }
+  .appear { animation: fadeIn 0.5s ease-out forwards; }
+  .flicker { animation: flicker 4s ease-in-out infinite; }
+  .rust-border { border: 1px solid #5c3a1e; }
+  .clan-card { background: linear-gradient(135deg, #1a0f05 0%, #130c08 100%); }
+  .glow-red { text-shadow: 0 0 10px rgba(239,68,68,0.8); }
+  .glow-amber { text-shadow: 0 0 8px rgba(245,158,11,0.7); }
+  .waste-btn { background: linear-gradient(135deg, #3b1f0a, #2a1506); border: 1px solid #a05a2c; color: #d97706; transition: all 0.2s; }
+  .waste-btn:hover { border-color: #f59e0b; box-shadow: 0 0 15px rgba(245,158,11,0.3); }
+  .tag { background: rgba(163,63,20,0.4); border: 1px solid #7c3a12; border-radius: 4px; padding: 2px 6px; font-size: 11px; }
+</style>
+</head>
+<body class="text-orange-100 min-h-screen p-4">
+<div class="max-w-4xl mx-auto">
+  <header class="text-center py-8 mb-6">
+    <div class="text-xs text-red-800 mb-2 tracking-widest uppercase">// 廃墟に刻まれた記録 //</div>
+    <h1 class="text-4xl font-bold text-orange-400 flicker glow-amber mb-2">☢️ 派閥ジェネレータ ☢️</h1>
+    <h2 class="text-lg text-red-400">POST-APOCALYPTIC SURVIVOR CLAN GENERATOR</h2>
+    <p class="text-orange-700 text-sm mt-2">滅びた世界に生き残った者たちの派閥を創造せよ</p>
+  </header>
+
+  <div class="text-center mb-8">
+    <button onclick="generate()" class="waste-btn text-xl font-bold py-4 px-10 rounded" aria-label="新しい派閥を生成">
+      ☢️ 派閥を召喚する
+    </button>
+  </div>
+
+  <!-- 派閥カード -->
+  <div id="clanArea" class="hidden appear clan-card rust-border rounded-xl p-6 mb-8">
+    <div class="text-xs text-red-800 mb-4 tracking-widest">[ FACTION PROFILE — WASTELAND DATABASE ]</div>
+
+    <!-- ヘッダー -->
+    <div class="text-center mb-6">
+      <div class="text-6xl mb-3" id="clanSymbol">☢️</div>
+      <div class="text-3xl font-bold text-orange-300 glow-amber" id="clanName">--</div>
+      <div class="text-orange-600 text-sm mt-1" id="clanSlogan">--</div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div class="space-y-3">
+        <div class="bg-black/40 rounded p-3 rust-border">
+          <div class="text-xs text-orange-700 mb-1">■ 信条</div>
+          <div class="text-orange-300 font-bold" id="clanCreed">--</div>
+        </div>
+        <div class="bg-black/40 rounded p-3 rust-border">
+          <div class="text-xs text-orange-700 mb-1">■ テリトリー</div>
+          <div class="text-yellow-200" id="clanTerritory">--</div>
+        </div>
+        <div class="bg-black/40 rounded p-3 rust-border">
+          <div class="text-xs text-orange-700 mb-1">■ 特技・強み</div>
+          <div class="text-green-400" id="clanSkill">--</div>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div class="bg-black/40 rounded p-3 rust-border">
+          <div class="text-xs text-orange-700 mb-1">■ ライバル派閥</div>
+          <div class="text-red-400 font-bold" id="clanRival">--</div>
+        </div>
+        <div class="bg-black/40 rounded p-3 rust-border">
+          <div class="text-xs text-orange-700 mb-1">■ リーダー称号</div>
+          <div class="text-purple-300" id="clanLeader">--</div>
+        </div>
+        <div class="bg-black/40 rounded p-3 rust-border">
+          <div class="text-xs text-orange-700 mb-1">■ 人口・勢力</div>
+          <div id="clanStrength" class="text-orange-200 text-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- バックストーリー -->
+    <div class="bg-black/40 rounded p-4 rust-border mb-4">
+      <div class="text-xs text-orange-700 mb-2">■ 歴史・バックストーリー</div>
+      <div class="text-orange-100 text-sm leading-relaxed" id="clanBackstory">--</div>
+    </div>
+
+    <!-- 掟・ルール -->
+    <div class="bg-black/40 rounded p-4 rust-border mb-4">
+      <div class="text-xs text-orange-700 mb-2">■ 掟（最重要3箇条）</div>
+      <div id="clanLaws" class="text-sm space-y-1"></div>
+    </div>
+
+    <div class="flex gap-3 flex-wrap">
+      <button onclick="saveClan()" class="waste-btn text-sm py-2 px-4 rounded" aria-label="この派閥を保存">💾 保存</button>
+      <button onclick="generate()" class="waste-btn text-sm py-2 px-4 rounded" aria-label="新しい派閥を生成">🔄 再生成</button>
+    </div>
+  </div>
+
+  <!-- 保存済み派閥 -->
+  <div id="savedArea" class="hidden">
+    <h2 class="text-orange-500 font-bold mb-3 border-b border-orange-900 pb-1">■ 保存された派閥（最大5件）</h2>
+    <div id="savedList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+  </div>
+</div>
+
+<script>
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+const PREFIX = ['アイアン','ブラッド','アッシュ','スカル','ダスト','ボーン','ラスト','ゴースト','フレイム','スチール','セイバー','ヴェノム'];
+const SUFFIX = ['クロウ','ウォーカー','ブレイカー','スポーン','コアー','フォレスト','デーモン','ガード','ライダー','クロス','バイト'];
+const CREEDS = [
+  '生き残りの者が正義——強者の掟',
+  '技術こそが新時代の神——テクノクラシー',
+  '大地に還れ——自然回帰主義',
+  '集団なくして個なし——共産的サバイバリズム',
+  '過去の書物に答えあり——知識崇拝主義',
+  '放射能を恵みに——変異体受容主義',
+  '純潔を守れ——前文明復元主義',
+  '神は死んだ、我々が神だ——無政府主義',
+  '交易こそが平和——マーチャントクラシー',
+  '記憶を刻め——歴史保全主義',
+];
+const TERRITORIES = [
+  '旧市街地の地下鉄網（巣穴状に要塞化）',
+  '廃工場を改築した鉄壁の要塞地帯',
+  '荒廃した農地（秘密の農業技術を保有）',
+  '放射線帯の奥地（外敵が近寄れない立地）',
+  '崩壊した高層ビル群（制高点を占拠）',
+  '川沿いの砦（水資源独占）',
+  '砂漠の深部のオアシス（場所は秘密）',
+  '廃病院（医薬品を生産・独占）',
+  '海岸線の廃港（船で移動・貿易拠点）',
+  '山岳地帯の洞窟要塞',
+];
+const SKILLS = [
+  '廃材からの高精度兵器製造',
+  '放射線耐性を持つ食料の栽培',
+  '旧時代の電子機器の修復・活用',
+  '遠距離狙撃と偵察戦術',
+  '医療・外科手術（廃材器具使用）',
+  '心理戦・情報工作・スパイ術',
+  '変異生物の飼育・調教',
+  '水の精製と化学物質の生産',
+  '爆発物製造と罠の設置',
+  '暗号通信と無線ネットワーク',
+];
+const RIVALS = [
+  '「灰の審判者」——狂信的浄化組織',
+  '「鉄の商会」——搾取的貿易集団',
+  '「ヴォイドウォーカーズ」——虚無主義集団',
+  '「白衣の帝国」——元政府機関の残党',
+  '「ブラッドレイン」——略奪専門の殺戮集団',
+  '「機械教会」——AIを神として崇拝する集団',
+  '「オールドウォールド」——前文明復元を目指す過激派',
+  '（現在のところ敵なし——しかし油断は禁物）',
+];
+const LEADERS = [
+  '「滅びの守護者」——先代から受け継いだ守護者',
+  '「荒野の賢者」——知識で群れを導く長老',
+  '「鉄拳の支配者」——実力で頂点に立った戦士',
+  '「声なき預言者」——謎めいた存在・顔を見せない',
+  '「血の盟約者」——複数部族の合意で選ばれた調停者',
+  '「廃墟の建築家」——組織と要塞を設計した創設者',
+];
+const SYMBOLS = ['☢️','💀','⚔️','🔥','🦅','🐺','🌑','🗡️','🛡️','🌿','⚡','🦂'];
+const LAW_TEMPLATES = [
+  '裏切り者には死を——仲間の命を脅かす者は即刻処刑',
+  '資源の独り占め禁止——全ての収穫は派閥に申告せよ',
+  '戦場で仲間を見捨てるな——死んでも連れ帰れ',
+  '外部者は審問を経てのみ入団を許可する',
+  '派閥の秘密を漏らした者は追放する',
+  '戦闘不能の敵には慈悲を与える——ただし一度だけ',
+  '子供と老人は最優先で守護する',
+  '交渉の席では刀を抜くな',
+  'リーダーの命令には絶対服従——ただし不当な命令には異議を申し立てる権利あり',
+  '食料と水の均等分配——地位に関わらず',
+];
+const BACKSTORY_T = [
+  (name, creed, territory) => `${name}は大崩壊から3年後、廃墟の中で生き残った12人の難民が寄り集まって結成された。当初は食料を奪い合う無法集団だったが、ある「出来事」をきっかけに秩序が生まれた。今では「${creed}」を信条とし、${territory}を拠点に勢力を拡大している。`,
+  (name, creed, territory) => `「${creed}」を掲げる${name}は、廃墟の中で異能の指導者が集めた精鋭集団として発足した。${territory}を本拠に、慎重に同盟を広げながら荒野の秩序を作ろうとしている。内部では常に権力闘争の火種がくすぶっている。`,
+  (name, creed, territory) => `${name}の起源は謎に包まれている。突如として${territory}に現れ、「${creed}」の旗印のもとに各地の流れ者を吸収した。創設者の素性を知る者は少なく、その力の源を問う者は消えると噂される。`,
+];
+
+let currentClan = null;
+
+function generate() {
+  const name = pick(PREFIX) + '・' + pick(SUFFIX);
+  const symbol = pick(SYMBOLS);
+  const creed = pick(CREEDS);
+  const territory = pick(TERRITORIES);
+  const skill = pick(SKILLS);
+  const rival = pick(RIVALS);
+  const leader = pick(LEADERS);
+  const slogan = `"${pick(['生きることを諦めるな', '荒野に咲く花となれ', '滅びの中に希望あり', '弱者は死に、強者は続く', '灰の中から立ち上がれ', '仲間なくして生存なし', '過去を忘れるな、未来を諦めるな'])}"`;
+  const population = rand(20, 500);
+  const controlZone = rand(1, 20);
+  const backstory = pick(BACKSTORY_T)(name, creed, territory);
+
+  const lawIndices = [0,1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5).slice(0, 3);
+  const laws = lawIndices.map(i => LAW_TEMPLATES[i]);
+
+  currentClan = { name, symbol, creed, territory, skill, rival, leader, slogan, population, controlZone, backstory, laws };
+
+  const area = document.getElementById('clanArea');
+  area.classList.remove('hidden');
+  area.classList.remove('appear');
+  void area.offsetWidth;
+  area.classList.add('appear');
+
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set('clanName', name);
+  set('clanSymbol', symbol);
+  set('clanSlogan', slogan);
+  set('clanCreed', creed);
+  set('clanTerritory', territory);
+  set('clanSkill', skill);
+  set('clanRival', rival);
+  set('clanLeader', leader);
+  set('clanBackstory', backstory);
+
+  const strengthEl = document.getElementById('clanStrength');
+  strengthEl.textContent = '';
+  const p1 = document.createElement('span');
+  p1.className = 'text-orange-300';
+  p1.textContent = `人口: 約${population}名`;
+  const p2 = document.createElement('span');
+  p2.className = 'text-yellow-600 ml-3';
+  p2.textContent = `支配エリア: ${controlZone}km²`;
+  strengthEl.appendChild(p1);
+  strengthEl.appendChild(p2);
+
+  const lawsEl = document.getElementById('clanLaws');
+  while (lawsEl.firstChild) lawsEl.removeChild(lawsEl.firstChild);
+  laws.forEach((law, i) => {
+    const div = document.createElement('div');
+    div.className = 'text-orange-200';
+    div.textContent = `第${i + 1}条: ${law}`;
+    lawsEl.appendChild(div);
+  });
+}
+
+function saveClan() {
+  if (!currentClan) return;
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('clans')) || []; } catch(e) {}
+  saved.unshift({ ...currentClan, savedAt: Date.now() });
+  if (saved.length > 5) saved = saved.slice(0, 5);
+  localStorage.setItem('clans', JSON.stringify(saved));
+  renderSaved();
+}
+
+function renderSaved() {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('clans')) || []; } catch(e) {}
+  const area = document.getElementById('savedArea');
+  const list = document.getElementById('savedList');
+  while (list.firstChild) list.removeChild(list.firstChild);
+  if (saved.length === 0) { area.classList.add('hidden'); return; }
+  area.classList.remove('hidden');
+
+  saved.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'clan-card rust-border rounded-lg p-4';
+
+    const header = document.createElement('div');
+    header.className = 'flex items-center gap-2 mb-2';
+    const sym = document.createElement('span');
+    sym.className = 'text-2xl';
+    sym.textContent = c.symbol;
+    const nameEl = document.createElement('div');
+    nameEl.className = 'font-bold text-orange-300';
+    nameEl.textContent = c.name;
+    header.appendChild(sym);
+    header.appendChild(nameEl);
+
+    const creed = document.createElement('div');
+    creed.className = 'text-xs text-orange-600';
+    creed.textContent = c.creed;
+
+    const terr = document.createElement('div');
+    terr.className = 'text-xs text-orange-800 mt-1';
+    terr.textContent = c.territory;
+
+    const del = document.createElement('button');
+    del.className = 'text-red-900 hover:text-red-500 text-xs mt-2 block';
+    del.textContent = '[ 削除 ]';
+    del.setAttribute('aria-label', `${c.name}を削除`);
+    del.onclick = () => { deleteClan(i); };
+
+    div.appendChild(header);
+    div.appendChild(creed);
+    div.appendChild(terr);
+    div.appendChild(del);
+    list.appendChild(div);
+  });
+}
+
+function deleteClan(i) {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('clans')) || []; } catch(e) {}
+  saved.splice(i, 1);
+  localStorage.setItem('clans', JSON.stringify(saved));
+  renderSaved();
+}
+
+renderSaved();
+generate();
+</script>
+</body>
+</html>
